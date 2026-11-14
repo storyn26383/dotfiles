@@ -17,7 +17,7 @@ local switchWindowsDeeplink = 'raycast://extensions/raycast/navigation/switch-wi
 
 local flagMasks = hs.eventtap.event.rawFlagMasks
 local noModifier = 0
-local leftControl = flagMasks.control | flagMasks.deviceLeftControl
+local control = flagMasks.control
 local leftCommand = flagMasks.command | flagMasks.deviceLeftCommand
 local leftAlternate = flagMasks.alternate | flagMasks.deviceLeftAlternate
 -- Every modifier bit, so a rule only fires when its modifier is the only one held
@@ -27,20 +27,22 @@ local modifierMask = flagMasks.shift | flagMasks.control | flagMasks.alternate |
   | flagMasks.deviceLeftControl | flagMasks.deviceRightControl
   | flagMasks.deviceLeftAlternate | flagMasks.deviceRightAlternate
   | flagMasks.deviceLeftCommand | flagMasks.deviceRightCommand
+-- Control side bits are ignored: remapped keys (e.g. caps lock to control) may not report a side
+local matchMask = modifierMask & ~(flagMasks.deviceLeftControl | flagMasks.deviceRightControl)
 
 local rules = {
   { from = { flags = leftCommand, key = 'tab' }, to = { url = switchWindowsDeeplink } },
-  { from = { flags = leftControl, key = '[' }, to = { flags = noModifier, key = 'escape' } },
-  { from = { flags = leftControl, key = 'm' }, to = { flags = noModifier, key = 'return' } },
-  { from = { flags = leftControl, key = 'h' }, to = { flags = noModifier, key = 'delete' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'p' }, to = { flags = noModifier, key = 'up' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'n' }, to = { flags = noModifier, key = 'down' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'b' }, to = { flags = noModifier, key = 'left' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'f' }, to = { flags = noModifier, key = 'right' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'a' }, to = { flags = leftCommand, key = 'left' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'e' }, to = { flags = leftCommand, key = 'right' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'w' }, to = { flags = leftAlternate, key = 'delete' }, skipInExcludedApps = true },
-  { from = { flags = leftControl, key = 'u' }, to = { flags = leftCommand, key = 'delete' }, skipInExcludedApps = true },
+  { from = { flags = control, key = '[' }, to = { flags = noModifier, key = 'escape' } },
+  { from = { flags = control, key = 'm' }, to = { flags = noModifier, key = 'return' } },
+  { from = { flags = control, key = 'h' }, to = { flags = noModifier, key = 'delete' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'p' }, to = { flags = noModifier, key = 'up' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'n' }, to = { flags = noModifier, key = 'down' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'b' }, to = { flags = noModifier, key = 'left' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'f' }, to = { flags = noModifier, key = 'right' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'a' }, to = { flags = leftCommand, key = 'left' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'e' }, to = { flags = leftCommand, key = 'right' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'w' }, to = { flags = leftAlternate, key = 'delete' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'u' }, to = { flags = leftCommand, key = 'delete' }, skipInExcludedApps = true },
 }
 
 local rulesByKeyCode = {}
@@ -86,7 +88,7 @@ local function onKeyDown(event)
   local keyCode = event:getKeyCode()
   local rule = rulesByKeyCode[keyCode]
   if rule == nil then return passEvent end
-  if (event:rawFlags() & modifierMask) ~= rule.from.flags then return passEvent end
+  if (event:rawFlags() & matchMask) ~= rule.from.flags then return passEvent end
   if rule.skipInExcludedApps and isInExcludedApp() then return passEvent end
 
   activeRulesByKeyCode[keyCode] = rule
