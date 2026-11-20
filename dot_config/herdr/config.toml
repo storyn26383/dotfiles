@@ -103,29 +103,29 @@ focus_pane_down = ""
 focus_pane_up = ""
 focus_pane_right = ""
 
-# tmux select-pane -L/-D/-U/-R: moving focus out of a zoomed pane unzooms the tab, like tmux.
-# herdr's focus still moves while zoomed, so focus first and unzoom only when focus changed; at an
-# edge with no neighbour the zoom stays. `pane zoom --off` also focuses the pane it is given, so it
-# targets the newly focused pane rather than the one the key was pressed in.
+# tmux select-pane -L/-D/-U/-R, wrapping like tmux: with no neighbour in that direction, focus walks
+# the opposite way to the far edge, so down from the bottom pane lands on the top one. A row or
+# column with a single pane does nothing. Moving focus unzooms the tab, like tmux; `pane zoom --off`
+# also focuses the pane it is given, so it doubles as the focus call.
 [[keys.command]]
 key = ["prefix+h", "prefix+left"]
 type = "shell"
-command = '''pane=$("$HERDR_BIN_PATH" pane focus --pane "$HERDR_ACTIVE_PANE_ID" --direction left | jq -er 'select(.result.focus.changed) | .result.focus.focused_pane_id') && "$HERDR_BIN_PATH" pane zoom "$pane" --off >/dev/null'''
+command = '''p=$HERDR_ACTIVE_PANE_ID; next() { "$HERDR_BIN_PATH" pane neighbor --pane "$1" --direction "$2" | jq -er '.result.neighbor.neighbor_pane_id // empty'; }; t=$(next "$p" left) || { t=$p; while n=$(next "$t" right); do t=$n; done; }; [ "$t" != "$p" ] && "$HERDR_BIN_PATH" pane zoom "$t" --off >/dev/null'''
 
 [[keys.command]]
 key = ["prefix+j", "prefix+down"]
 type = "shell"
-command = '''pane=$("$HERDR_BIN_PATH" pane focus --pane "$HERDR_ACTIVE_PANE_ID" --direction down | jq -er 'select(.result.focus.changed) | .result.focus.focused_pane_id') && "$HERDR_BIN_PATH" pane zoom "$pane" --off >/dev/null'''
+command = '''p=$HERDR_ACTIVE_PANE_ID; next() { "$HERDR_BIN_PATH" pane neighbor --pane "$1" --direction "$2" | jq -er '.result.neighbor.neighbor_pane_id // empty'; }; t=$(next "$p" down) || { t=$p; while n=$(next "$t" up); do t=$n; done; }; [ "$t" != "$p" ] && "$HERDR_BIN_PATH" pane zoom "$t" --off >/dev/null'''
 
 [[keys.command]]
 key = ["prefix+k", "prefix+up"]
 type = "shell"
-command = '''pane=$("$HERDR_BIN_PATH" pane focus --pane "$HERDR_ACTIVE_PANE_ID" --direction up | jq -er 'select(.result.focus.changed) | .result.focus.focused_pane_id') && "$HERDR_BIN_PATH" pane zoom "$pane" --off >/dev/null'''
+command = '''p=$HERDR_ACTIVE_PANE_ID; next() { "$HERDR_BIN_PATH" pane neighbor --pane "$1" --direction "$2" | jq -er '.result.neighbor.neighbor_pane_id // empty'; }; t=$(next "$p" up) || { t=$p; while n=$(next "$t" down); do t=$n; done; }; [ "$t" != "$p" ] && "$HERDR_BIN_PATH" pane zoom "$t" --off >/dev/null'''
 
 [[keys.command]]
 key = ["prefix+l", "prefix+right"]
 type = "shell"
-command = '''pane=$("$HERDR_BIN_PATH" pane focus --pane "$HERDR_ACTIVE_PANE_ID" --direction right | jq -er 'select(.result.focus.changed) | .result.focus.focused_pane_id') && "$HERDR_BIN_PATH" pane zoom "$pane" --off >/dev/null'''
+command = '''p=$HERDR_ACTIVE_PANE_ID; next() { "$HERDR_BIN_PATH" pane neighbor --pane "$1" --direction "$2" | jq -er '.result.neighbor.neighbor_pane_id // empty'; }; t=$(next "$p" right) || { t=$p; while n=$(next "$t" left); do t=$n; done; }; [ "$t" != "$p" ] && "$HERDR_BIN_PATH" pane zoom "$t" --off >/dev/null'''
 
 # new tab starts in $HOME; splits keep following the current pane's directory
 [[keys.command]]
