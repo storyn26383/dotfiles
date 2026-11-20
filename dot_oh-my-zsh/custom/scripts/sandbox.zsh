@@ -54,6 +54,8 @@ _sandbox_omp () {
   local session_file=
   [[ -n $HERDR_PANE_ID ]] && session_file=$SANDBOX_OMP_SESSIONS/$HERDR_PANE_ID
   [[ -z $session_id && -f $session_file ]] && session_id=$(<$session_file)
+  # a session with no turn yet was never written to disk, so it cannot be restored
+  [[ -n $session_id ]] && ! _sandbox_session_saved $session_id && session_id=
 
   local started_at exit_code
   while true; do
@@ -75,12 +77,21 @@ _sandbox_omp () {
       [[ -n $session_file ]] && rm -f $session_file
       return 0
     fi
-    # the same container is still up, so omp itself failed: do not retry it forever
-    if [[ $(_sandbox_started_at) == $started_at ]]; then
-      return $exit_code
-    fi
+    # docker exec drops as soon as the container begins stopping, before StartedAt changes, so
+    # wait up to 10s for a stop or restart to show up before deciding omp itself failed
+    local restarted= i
+    for i in {1..20}; do
+      [[ $(_sandbox_started_at) != $started_at ]] && { restarted=1; break; }
+      sleep 0.5
+    done
+    [[ -z $restarted ]] && return $exit_code
     [[ -f $session_file ]] && session_id=$(<$session_file)
+    [[ -n $session_id ]] && ! _sandbox_session_saved $session_id && session_id=
   done
+}
+
+_sandbox_session_saved () {
+  [[ -n $(print -l $SANDBOX_DIR/omp/agent/sessions/*/*_$1.jsonl(N)) ]]
 }
 
 _sandbox_usage () {
