@@ -22,7 +22,9 @@ kill -9 $(pids "$1") 2>/dev/null
 # omp's Ctrl+Z stops its own process group with SIGSTOP. Under docker exec no job-control shell
 # is there to continue it, so the pane hangs. This bash puts omp in its own job and resumes it
 # right away (exit status 147 = stopped by SIGSTOP), so Ctrl+Z is a no-op instead.
+# docker exec starts with umask 0000 and bash -c skips .bashrc, so the umask is set here too.
 _SANDBOX_RESUME_ON_STOP='
+umask 022
 set -m
 "$@"
 code=$?
