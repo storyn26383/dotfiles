@@ -1,0 +1,44 @@
+/* The card, rows and key caps are Tern's own (cmdk, ck-*, kbd); only what its picker adds to them
+   is repeated here, since those rules are tied to the picker itself */
+.tabs {
+	position: fixed;
+	top: calc(86px / var(--tn-zoom, 1));
+	width: min(540px, calc(100vw - 24px));
+	zoom: var(--tn-zoom, 1);
+}
+.ck-top {
+	height: 54px;
+	gap: 12px;
+}
+.ck-top input {
+	outline: none;
+	font-size: 15px;
+}
+.ck-top .icon {
+	display: grid;
+	flex: none;
+	width: 17px;
+	height: 17px;
+	color: var(--t3);
+}
+.ck-list {
+	max-height: min(320px, 44vh);
+}
+.ck-list:empty::before {
+	content: "No matches";
+	display: block;
+	padding: 30px 16px;
+	text-align: center;
+	font-size: 13px;
+	color: var(--t3);
+}
+.ck-item {
+	height: 40px;
+}
+.check {
+	display: grid;
+	flex: none;
+	width: 14px;
+	height: 14px;
+	color: var(--accent-ink);
+}

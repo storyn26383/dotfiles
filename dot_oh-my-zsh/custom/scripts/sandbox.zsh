@@ -2,14 +2,18 @@ SANDBOX_DIR=~/Coding/Sandbox
 SANDBOX_CONTAINER=sandbox-workspace
 # herdr-relay.ts writes each pane's latest omp session id here
 SANDBOX_OMP_SESSIONS=$SANDBOX_DIR/.data/sandbox-omp
+# the tern-session.ts omp extension writes the same for Tern panes, from inside the container
+SANDBOX_TERN_SESSIONS=$SANDBOX_DIR/omp/tern-sessions
+_SANDBOX_UUID='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 
-# Stops what an earlier `sandbox omp` left running for this pane. docker exec does not end its
-# process when the client dies (herdr restart, pane killed), and a live owner would make the
-# resumed omp write to a new session.
+# Stops what an earlier `sandbox omp` left running for this pane, found by the environment entry
+# (NAME=value) that names the pane. docker exec does not end its process when the client dies
+# (herdr or Tern restart, pane killed), and a live owner would make the resumed omp write to a new
+# session.
 _SANDBOX_KILL_PANE='
 pids() {
   for p in /proc/[0-9]*; do
-    tr "\0" "\n" 2>/dev/null < "$p/environ" | grep -qx "HERDR_PANE_ID=$1" && echo "${p#/proc/}"
+    tr "\0" "\n" 2>/dev/null < "$p/environ" | grep -qxF "$1" && echo "${p#/proc/}"
   done
 }
 found=$(pids "$1")
@@ -43,9 +47,73 @@ _sandbox_started_at () {
   docker inspect -f '{{if .State.Running}}{{.State.StartedAt}}{{end}}' $SANDBOX_CONTAINER 2>/dev/null
 }
 
-# Runs omp in the container from the matching folder and reconnects after a container restart;
-# quitting omp normally ends it. herdr's resume command after its own restart is `sandbox omp <id>`.
+# Sends Tern an OSC 7577 (Program Resume Protocol) report owned by the current process. The token
+# stays on the host: with it, omp in the container would register a plain `omp`, which Tern would
+# then resume on the host.
+_sandbox_tern_report () {
+  zmodload zsh/system zsh/datetime
+  local body="pid=${sysparams[pid]}:time=${EPOCHSECONDS}:$1"
+  local mac=$(print -rn -- "${body}:${OSC7577_TOKEN}" | shasum -a 256)
+  print -rn -- $'\e]7577;'"${body}:mac=${mac%% *}"$'\e\\' > /dev/tty
+}
+
+# On one line: GNU base64 wraps long output, and a report with a line break is rejected
+_sandbox_base64 () {
+  print -rn -- "$1" | base64 | tr -d '\n'
+}
+
+# Tern runs the registered command by itself, without the pane's shell functions, hence zsh -ic.
+_sandbox_tern_register () {
+  local argument
+  local -a encoded
+  for argument in /bin/zsh -ic "sandbox omp --pane $1"; do
+    encoded+=$(_sandbox_base64 $argument)
+  done
+  _sandbox_tern_report "argv=${(j:,:)encoded}:cwd=$(_sandbox_base64 $PWD)"
+}
+
+_sandbox_kill_pane () {
+  docker exec -u sandbox $SANDBOX_CONTAINER sh -c $_SANDBOX_KILL_PANE sh $1
+}
+
+_sandbox_omp_in_tern () {
+  local pane= session_id=$1
+  if [[ $1 == --pane ]]; then
+    pane=$2
+    session_id=
+  fi
+  [[ $pane =~ $_SANDBOX_UUID ]] || pane=${(L)$(uuidgen)}
+
+  # closing the pane hangs up docker exec only; without this, omp keeps running in the container
+  trap "_sandbox_kill_pane SANDBOX_OMP_PANE=$pane; exit 129" HUP
+
+  _sandbox_tern_register $pane
+  _sandbox_omp_run "$session_id" $SANDBOX_TERN_SESSIONS/$pane SANDBOX_OMP_PANE=$pane
+  local exit_code=$?
+  (( exit_code == 0 )) && _sandbox_tern_report clear=1
+  return $exit_code
+}
+
+# herdr's resume command after its own restart is `sandbox omp <id>`; Tern's is
+# `sandbox omp --pane <pane>`.
 _sandbox_omp () {
+  # Tern first: started from a herdr pane, its panes inherit HERDR_PANE_ID
+  if [[ $TERM_PROGRAM == tern && -n $OSC7577_TOKEN ]]; then
+    # In a process of its own, so that Tern's record ends with omp and not with the pane's shell
+    ( _sandbox_omp_in_tern "$@" )
+    return
+  fi
+  if [[ -n $HERDR_PANE_ID ]]; then
+    _sandbox_omp_run "$1" $SANDBOX_OMP_SESSIONS/$HERDR_PANE_ID HERDR_PANE_ID=$HERDR_PANE_ID
+    return
+  fi
+  _sandbox_omp_run "$1"
+}
+
+# Runs omp in the container from the matching folder and reconnects after a container restart;
+# quitting omp normally ends it.
+# $1: session to restore, $2: file with the pane's latest session id, $3: NAME=value naming the pane
+_sandbox_omp_run () {
   local workspace=$SANDBOX_DIR/workspace
   if [[ $PWD != $workspace && $PWD != $workspace/* ]]; then
     echo "sandbox omp: $PWD is not under $workspace" >&2
@@ -53,8 +121,10 @@ _sandbox_omp () {
   fi
   local container_cwd=/home/sandbox/workspace${PWD#$workspace}
   local session_id=$1
-  local session_file=
-  [[ -n $HERDR_PANE_ID ]] && session_file=$SANDBOX_OMP_SESSIONS/$HERDR_PANE_ID
+  local session_file=$2
+  local pane_entry=$3
+  local -a environment=(-e HERDR_ENV)
+  [[ -n $pane_entry ]] && environment+=(-e $pane_entry)
   [[ -z $session_id && -f $session_file ]] && session_id=$(<$session_file)
   # a session with no turn yet was never written to disk, so it cannot be restored
   [[ -n $session_id ]] && ! _sandbox_session_saved $session_id && session_id=
@@ -69,9 +139,9 @@ _sandbox_omp () {
         started_at=$(_sandbox_started_at)
       done
     fi
-    [[ -n $HERDR_PANE_ID ]] && docker exec -u sandbox $SANDBOX_CONTAINER sh -c $_SANDBOX_KILL_PANE sh $HERDR_PANE_ID
+    [[ -n $pane_entry ]] && _sandbox_kill_pane $pane_entry
 
-    docker exec -it -u sandbox -w $container_cwd -e HERDR_ENV -e HERDR_PANE_ID $SANDBOX_CONTAINER \
+    docker exec -it -u sandbox -w $container_cwd $environment $SANDBOX_CONTAINER \
       bash -c $_SANDBOX_RESUME_ON_STOP bash omp ${session_id:+--restore=$session_id}
     exit_code=$?
 
@@ -93,6 +163,7 @@ _sandbox_omp () {
 }
 
 _sandbox_session_saved () {
+  [[ $1 =~ $_SANDBOX_UUID ]] || return 1
   [[ -n $(print -l $SANDBOX_DIR/omp/agent/sessions/*/*_$1.jsonl(N)) ]]
 }
 

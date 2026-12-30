@@ -1,0 +1,15 @@
+schema = 1
+id = "tmux-keys"
+name = "tmux keys"
+version = "1.0.0"
+description = "tmux commands Tern has no action for; settings.json binds their keys."
+icon = "terminal"
+window = "window.luau"
+
+[ui.tabs]
+entry = "tabs.luau"
+styles = ["tabs.css"]
+
+[ui.scroll]
+entry = "scroll.luau"
+styles = ["scroll.css"]

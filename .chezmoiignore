@@ -13,3 +13,9 @@
 ./dot_yabairc
 ./README.md
 ./AGENTS.local.md
+{{ if ne .chezmoi.os "darwin" -}}
+./Library
+{{ end -}}
+{{ if ne .chezmoi.hostname "mini" -}}
+Library/LaunchAgents
+{{ end -}}

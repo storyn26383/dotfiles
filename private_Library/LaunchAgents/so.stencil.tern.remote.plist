@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>so.stencil.tern.remote</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Background</string>
+	<key>MaterializeDatalessFiles</key>
+	<true/>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Applications/Tern.app/Contents/MacOS/tern</string>
+		<string>remote</string>
+		<string>serve</string>
+		<string>--user</string>
+		<string>--state-dir</string>
+		<string>/Users/sasaya/Library/Application Support/Tern</string>
+		<string>--relay</string>
+		<string>none</string>
+		<string>--no-stun</string>
+		<string>--no-portmap</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/sasaya/Library/Logs/tern-remote.log</string>
+</dict>
+</plist>

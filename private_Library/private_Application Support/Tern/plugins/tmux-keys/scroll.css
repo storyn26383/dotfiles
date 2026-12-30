@@ -1,0 +1,12 @@
+.scroll {
+	position: fixed;
+	top: var(--tn-bar);
+	right: 0;
+	padding: 0 8px;
+	outline: none;
+	background: #f0c674;
+	color: #1d1f21;
+	font-family: "SauceCodePro Nerd Font", monospace;
+	font-size: 16px;
+	font-weight: 700;
+}

@@ -1,0 +1,96 @@
+@import "tomorrow-night";
+
+/* The tmux status bar drawn by powerline's `sasaya` colorscheme, a little taller than a terminal row.
+   Needs "system_traffic_lights": false, or macOS's window buttons cover the first segment.
+   Tern does not document the tab bar's class names, so an upgrade may break this look. */
+html.lay-tiles {
+	--tn-bar: 26px;
+}
+html.lay-tiles #tabbar {
+	padding: 0;
+	background: #121212;
+}
+.tn-stage .tn-pane::before,
+.tn-stage .tn-focus,
+.tn-stage .tn-zoomring {
+	display: none;
+}
+/* A plain line parts the panes, like tmux's */
+.tn-stage .tn-div::before {
+	background: #4d5057;
+}
+/* The panes meet the bar in a straight line */
+.tn-stage .tn-pane.edge-t .tn-body {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+.tl-ctl,
+#tabbar .tb-add,
+#tabbar .tb-tools,
+#tabbar .tn-ib-badge,
+#tabbar .tn-peers,
+#tabbar .tb-fill,
+#tabbar .tb-pill,
+#tabbar .tt .tn-tx,
+#tabbar .tn-session-tab .ico,
+#tabbar .tn-session-tab::after {
+	display: none;
+}
+/* The host's name shows only while its connection is in trouble */
+#tabbar .tn-host-tab:has(> .tn-hdot.live) {
+	display: none;
+}
+/* An iPad sets least heights for a finger, which push the bar over the terminal */
+#tabbar .tb-in {
+	min-height: 0;
+}
+/* An iPad with a real keyboard needs no key row. The software keyboard shortens the window, which brings it back;
+   an iPhone keeps it, upright (tn-phone) or on its side (always short).
+   shortcut: a tall iPad held upright stays over 600px above its software keyboard, so the row stays hidden there */
+html.tn-touch:not(.tn-phone) #tn-ph-keys {
+	display: none;
+}
+html.tn-touch:not(.tn-phone) #panel.ph-keys {
+	bottom: 0;
+}
+@media (max-height: 600px) {
+	html.tn-touch:not(.tn-phone) #tn-ph-keys:not([hidden]) {
+		display: flex;
+	}
+	html.tn-touch:not(.tn-phone) #panel.ph-keys {
+		bottom: var(--ek-bar);
+	}
+}
+#tabbar .tt,
+#tabbar .tn-session-tab {
+	height: 100%;
+	min-height: 0;
+	border-radius: 0;
+	box-shadow: none;
+	font-family: "SauceCodePro Nerd Font", monospace;
+}
+#tabbar .tb-lead {
+	align-self: stretch;
+}
+#tabbar .tn-session-tab {
+	margin-right: 0;
+	padding: 0 16px 0 8px;
+	background: #ffffff;
+	color: #121212;
+	font-weight: 700;
+	clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+}
+#tabbar .tn-session-tab .nm {
+	color: #121212;
+}
+#tabbar .tt {
+	padding: 0 16px;
+	background: transparent;
+	color: #b2b2b2;
+}
+#tabbar .tt.on {
+	background: #0087af;
+	color: #ffffff;
+	font-weight: 700;
+	clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+}

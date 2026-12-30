@@ -6,10 +6,20 @@ local alertStyle = {
   }
 }
 
+local ternBundleId = 'so.stencil.tern'
+
 local excludedBundleIds = {
   ['org.alacritty'] = true,
   ['com.googlecode.iterm2'] = true,
+  [ternBundleId] = true,
   ['com.microsoft.VSCode'] = true,
+}
+
+-- What the input of a Tern popup reports as; its terminals report AXTextArea
+local popupInputRoles = {
+  AXTextField = true,
+  AXComboBox = true,
+  AXPopUpButton = true,
 }
 
 -- Copy Deeplink action on Raycast's Switch Windows command gives the exact URL
@@ -37,6 +47,8 @@ local rules = {
   { from = { flags = control, key = 'h' }, to = { flags = noModifier, key = 'delete' }, skipInExcludedApps = true },
   { from = { flags = control, key = 'p' }, to = { flags = noModifier, key = 'up' }, skipInExcludedApps = true },
   { from = { flags = control, key = 'n' }, to = { flags = noModifier, key = 'down' }, skipInExcludedApps = true },
+  { from = { flags = control, key = 'k' }, to = { flags = noModifier, key = 'up' }, onlyInTernPopups = true },
+  { from = { flags = control, key = 'j' }, to = { flags = noModifier, key = 'down' }, onlyInTernPopups = true },
   { from = { flags = control, key = 'b' }, to = { flags = noModifier, key = 'left' }, skipInExcludedApps = true },
   { from = { flags = control, key = 'f' }, to = { flags = noModifier, key = 'right' }, skipInExcludedApps = true },
   { from = { flags = control, key = 'a' }, to = { flags = leftCommand, key = 'left' }, skipInExcludedApps = true },
@@ -60,6 +72,19 @@ local remapWatchdogIntervalSeconds = 5
 local function isInExcludedApp()
   local app = hs.application.frontmostApplication()
   return app ~= nil and excludedBundleIds[app:bundleID()] == true
+end
+
+-- Kept short: macOS holds every key press until the callback returns
+local focusQueryTimeoutSeconds = 0.1
+
+local function isInTernPopup()
+  local app = hs.application.frontmostApplication()
+  if app == nil or app:bundleID() ~= ternBundleId then return false end
+
+  local tern = hs.axuielement.applicationElement(app)
+  tern:setTimeout(focusQueryTimeoutSeconds)
+  local focused = tern:attributeValue('AXFocusedUIElement')
+  return focused ~= nil and popupInputRoles[focused:attributeValue('AXRole')] == true
 end
 
 local swallowEvent = true
@@ -90,6 +115,7 @@ local function onKeyDown(event)
   if rule == nil then return passEvent end
   if (event:rawFlags() & matchMask) ~= rule.from.flags then return passEvent end
   if rule.skipInExcludedApps and isInExcludedApp() then return passEvent end
+  if rule.onlyInTernPopups and not isInTernPopup() then return passEvent end
 
   activeRulesByKeyCode[keyCode] = rule
   return apply(event, rule, true)

@@ -1,0 +1,8 @@
+schema = 1
+id = "ipad-sync"
+name = "iPad sync"
+version = "1.0.0"
+description = "Copies the settings, themes and plugins of the connected host to an iPad."
+icon = "terminal"
+host = "host.luau"
+window = "window.luau"
