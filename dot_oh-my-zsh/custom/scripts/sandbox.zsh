@@ -1,14 +1,12 @@
 SANDBOX_DIR=~/Coding/Sandbox
 SANDBOX_CONTAINER=sandbox-workspace
-# herdr-relay.ts writes each pane's latest omp session id here
-SANDBOX_OMP_SESSIONS=$SANDBOX_DIR/.data/sandbox-omp
-# the tern-session.ts omp extension writes the same for Tern panes, from inside the container
+# the tern-session.ts omp extension writes each pane's latest session id here, from inside the container
 SANDBOX_TERN_SESSIONS=$SANDBOX_DIR/omp/tern-sessions
 _SANDBOX_UUID='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 
 # Stops what an earlier `sandbox omp` left running for this pane, found by the environment entry
 # (NAME=value) that names the pane. docker exec does not end its process when the client dies
-# (herdr or Tern restart, pane killed), and a live owner would make the resumed omp write to a new
+# (Tern restart, pane killed), and a live owner would make the resumed omp write to a new
 # session.
 _SANDBOX_KILL_PANE='
 pids() {
@@ -94,17 +92,11 @@ _sandbox_omp_in_tern () {
   return $exit_code
 }
 
-# herdr's resume command after its own restart is `sandbox omp <id>`; Tern's is
-# `sandbox omp --pane <pane>`.
+# Tern's resume command after its own restart is `sandbox omp --pane <pane>`.
 _sandbox_omp () {
-  # Tern first: started from a herdr pane, its panes inherit HERDR_PANE_ID
   if [[ $TERM_PROGRAM == tern && -n $OSC7577_TOKEN ]]; then
     # In a process of its own, so that Tern's record ends with omp and not with the pane's shell
     ( _sandbox_omp_in_tern "$@" )
-    return
-  fi
-  if [[ -n $HERDR_PANE_ID ]]; then
-    _sandbox_omp_run "$1" $SANDBOX_OMP_SESSIONS/$HERDR_PANE_ID HERDR_PANE_ID=$HERDR_PANE_ID
     return
   fi
   _sandbox_omp_run "$1"
@@ -123,8 +115,8 @@ _sandbox_omp_run () {
   local session_id=$1
   local session_file=$2
   local pane_entry=$3
-  local -a environment=(-e HERDR_ENV)
-  [[ -n $pane_entry ]] && environment+=(-e $pane_entry)
+  local -a environment
+  [[ -n $pane_entry ]] && environment=(-e $pane_entry)
   [[ -z $session_id && -f $session_file ]] && session_id=$(<$session_file)
   # a session with no turn yet was never written to disk, so it cannot be restored
   [[ -n $session_id ]] && ! _sandbox_session_saved $session_id && session_id=
