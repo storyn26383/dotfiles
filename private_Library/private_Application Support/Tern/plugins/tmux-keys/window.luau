@@ -266,7 +266,7 @@ tern.command({
 		for _, tab in cx.session:tabs() do
 			if tab.session == session then
 				table.insert(tabs, {
-					label = `{tab.position}  {tab.name or tab.title}`,
+					label = tab.name or tab.title,
 					pane = tab.pane,
 					current = tab.id == focused,
 				})
