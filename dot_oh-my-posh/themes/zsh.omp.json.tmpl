@@ -87,12 +87,9 @@
         {
           "properties": {
             "cache_duration": "none",
-            "folder_separator_icon": " <p:gray7>\ue0b1</> ",
-            "max_depth": 5,
-            "right_format": "<p:gray10><b>%s</b></>",
-            "style": "agnoster_short"
+            "style": "folder"
           },
-          "template": "{{ " {{ if matchP \\\"^[^/~]\\\" .Path }}/ <p:gray7>\ue0b1</> {{ end }}{{ if matchP \\\"^[^\ue0b1]+$\\\" .Path }}<p:gray10><b>{{ .Path }}</b></>{{ else }}{{ .Path }}{{ end }} " }}",
+          "template": "{{ " <p:gray10><b>{{ .Path }}</b></> " }}",
           "foreground": "p:gray9",
           "powerline_symbol": "\ue0b0",
           "background": "p:gray4",
