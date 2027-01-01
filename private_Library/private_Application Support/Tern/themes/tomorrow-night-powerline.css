@@ -72,7 +72,9 @@ html.tn-touch:not(.tn-phone) #panel.ph-keys {
 #tabbar .tb-lead {
 	align-self: stretch;
 }
+/* Tern hides the session's name while there is only one session */
 #tabbar .tn-session-tab {
+	display: flex;
 	margin-right: 0;
 	padding: 0 16px 0 8px;
 	background: #ffffff;
