@@ -47,6 +47,8 @@
   "new_tabs": "Home",
   "link_target": "Browser",
   "github_links": false,
+  "command_lenses": false,
+  "native_completion": false,
   "tray_icon": false,
   "system_traffic_lights": false,
   "hibernate": {
